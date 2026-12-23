@@ -21,6 +21,7 @@ export type Database = {
           status: string
           video_id: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           collection_id: string
@@ -52,8 +53,9 @@ export type Database = {
           name: string
           rome_code: string
           rome_label: string
-          videos: Json
+          videos: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           contributor_id?: string | null
           contributor_identifier?: string | null
@@ -62,7 +64,7 @@ export type Database = {
           name: string
           rome_code?: string
           rome_label?: string
-          videos: Json
+          videos: NonNullable<Json>
         }
         Update: {
           contributor_id?: string | null
@@ -72,7 +74,7 @@ export type Database = {
           name?: string
           rome_code?: string
           rome_label?: string
-          videos?: Json
+          videos?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -92,6 +94,7 @@ export type Database = {
           identifier: string
           last_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           first_name: string
@@ -114,6 +117,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -131,19 +135,20 @@ export type Database = {
           contributor_identifier: string | null
           created_at: string
           id: string
-          videos: Json
+          videos: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           contributor_identifier?: string | null
           created_at?: string
           id?: string
-          videos: Json
+          videos: NonNullable<Json>
         }
         Update: {
           contributor_identifier?: string | null
           created_at?: string
           id?: string
-          videos?: Json
+          videos?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -163,6 +168,7 @@ export type Database = {
           video_id: string
           watch_link: string
         }
+        ComputedFields: never
         Insert: {
           channel_title?: string | null
           created_at?: string
@@ -208,9 +214,12 @@ export type Database = {
         Args: { target_identifier: string; target_video_id: string }
         Returns: number
       }
-      archive_validated_videos: { Args: never; Returns: number }
+      archive_validated_videos: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       contributor_letters: { Args: { value: string }; Returns: string }
-      current_identifier: { Args: never; Returns: string }
+      current_identifier: { Args: Record<PropertyKey, never>; Returns: string }
       find_contributor_identifiers: {
         Args: { prefix: string }
         Returns: {
