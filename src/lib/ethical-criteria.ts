@@ -1,6 +1,6 @@
 // Critères éthiques proposés sous la formulation de la recherche.
 // Chaque critère apporte des mots-clés à la requête YouTube ; « Tous critères »
-// reprend l'ensemble des autres critères et est sélectionné par défaut.
+// reprend l'ensemble des autres critères ; « Aucun critère » est sélectionné par défaut.
 
 export type EthicalCriteria = {
   id: string;
@@ -30,7 +30,7 @@ export const ETHICAL_CRITERIA = [
   { id: "none", label: "Aucun critère", terms: [] },
 ] as const satisfies readonly EthicalCriteria[];
 
-export const DEFAULT_ETHICAL_CRITERIA_ID = "all";
+export const DEFAULT_ETHICAL_CRITERIA_ID = "none";
 
 export function ethicalCriteriaById(id: string): EthicalCriteria | undefined {
   return ETHICAL_CRITERIA.find((criteria) => criteria.id === id);

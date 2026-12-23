@@ -248,7 +248,7 @@ function Index() {
   // Tous les codes ROME triés (famille A à N) pour la liste complète.
   const romeOptions = useMemo(() => Object.keys(ROME_CODES).sort(), []);
   const [template, setTemplate] = useState<string>(DEFAULT_SEARCH_FORMULATION_ID);
-  // Critères éthiques ajoutés à la recherche YouTube (« Tous critères » par défaut).
+  // Critères éthiques ajoutés à la recherche YouTube (« Aucun critère » par défaut).
   const [criteria, setCriteria] = useState<string>(DEFAULT_ETHICAL_CRITERIA_ID);
   // Libellé utilisé pour la recherche YouTube : le métier saisi librement est prioritaire
   // sur le libellé généré à partir du code ROME.
@@ -688,7 +688,7 @@ function Index() {
                 {ETHICAL_CRITERIA.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.label}
-                    {c.id === "all" ? " (par défaut)" : ""}
+                    {c.id === DEFAULT_ETHICAL_CRITERIA_ID ? " (par défaut)" : ""}
                   </option>
                 ))}
               </select>

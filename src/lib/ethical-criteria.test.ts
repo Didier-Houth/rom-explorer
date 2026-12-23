@@ -8,9 +8,9 @@ import {
 } from "./ethical-criteria";
 
 describe("Critères éthiques", () => {
-  it("« Tous critères » est le choix par défaut", () => {
-    assert.equal(DEFAULT_ETHICAL_CRITERIA_ID, "all");
-    assert.equal(ethicalTerms(DEFAULT_ETHICAL_CRITERIA_ID).length, 4);
+  it("« Aucun critère » est le choix par défaut", () => {
+    assert.equal(DEFAULT_ETHICAL_CRITERIA_ID, "none");
+    assert.equal(ethicalTerms(DEFAULT_ETHICAL_CRITERIA_ID).length, 0);
   });
 
   it("« Tous critères » reprend tous les autres critères", () => {
