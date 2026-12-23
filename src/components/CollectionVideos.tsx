@@ -71,7 +71,7 @@ export function CollectionVideos({ videos, collectionId, emptyMessage, statusOve
             {action && <div className="border-t border-border px-4 py-3">
               <Button variant="outline" size="sm" disabled={acting !== null} aria-label={`${action.label} — ${v.title}`} onClick={async () => {
                 setActing(v.video_id); setError(null);
-                try { await action.run(v); } catch { setError("L’action n’a pas été enregistrée. Réessayez."); } finally { setActing(null); }
+                try { await action.run(v); } catch (e) { setError(e instanceof Error && e.message.startsWith("Cette vidéo") ? e.message : "L’action n’a pas été enregistrée. Réessayez."); } finally { setActing(null); }
               }}>{acting === v.video_id ? "En cours…" : action.label}</Button>
             </div>}
           </article>;

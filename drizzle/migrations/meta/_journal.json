@@ -85,6 +85,13 @@
       "when": 1798042938934,
       "tag": "0011_collections_processed_append_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798043196317,
+      "tag": "0012_restore_keeps_archive_without_origin",
+      "breakpoints": true
     }
   ]
 }
