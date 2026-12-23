@@ -5,7 +5,7 @@ import type { Review, SavedCollection, VideoArchive } from "./video-reviews";
 export const savedCollectionsOptions = queryOptions({
   queryKey: ["saved-collections"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("collections_videos").select("id,name,rome_code,rome_label,videos,created_at,contributor_identifier").order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("collections_videos").select("id,name,rome_code,rome_label,videos,created_at,processed_at,contributor_identifier").order("rome_label", { ascending: true }).order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     return (data ?? []) as unknown as SavedCollection[];
   },

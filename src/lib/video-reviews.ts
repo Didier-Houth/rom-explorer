@@ -10,7 +10,7 @@ export type SavedVideo = {
 export type SavedCollection = {
   id: string; name: string; rome_code: string; rome_label: string;
   contributor_identifier?: string | null;
-  videos: SavedVideo[]; created_at: string;
+  videos: SavedVideo[]; created_at: string; processed_at?: string | null;
 };
 
 export function nextReviewStatus(current: ReviewStatus, choice: Exclude<ReviewStatus, "pending">, checked: boolean): ReviewStatus {

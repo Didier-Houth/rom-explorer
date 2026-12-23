@@ -1,4 +1,6 @@
 # Tasks
+- [x] Bring over the MétierScope search evolutions: duration choice, YouTube channel, French non-commercial videos first, 21 results, select all, direct jump to the player.
+- [x] Bring over the MétierScope collection evolutions (processed collections, add a video by link, delete a collection), restricted to the owner or the admin.
 - [x] Add "Tous critères" as the default choice in the search formulation, without an "Aucun critère" option.
 - [x] Add the ethical-criteria choice under the search formulation, with "Tous critères" as the default.
 - [x] Apply and test the new password rules on signup and password reset.

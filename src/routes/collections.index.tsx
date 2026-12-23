@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Archive, CheckCircle2, XCircle } from "lucide-react";
+import { Archive, CheckCircle2, FolderCheck, XCircle } from "lucide-react";
+import { CollectionCard } from "@/components/CollectionCard";
 import { useContributorAuth } from "@/components/ContributorAuth";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,8 @@ function CollectionsPage() {
   const { data: archives } = useSuspenseQuery(videoArchivesOptions);
   const { user, isAdmin } = useContributorAuth();
   const count = validatedVideos(rows, reviews).length;
+  const active = rows.filter(c => !c.processed_at);
+  const done = rows.filter(c => c.processed_at);
   const identifiers = [...new Set([...rows, ...archives].map(row => row.contributor_identifier).filter((identifier): identifier is string => Boolean(identifier)))].sort();
   return <div className="min-h-screen bg-background">
     <SiteHeader />
@@ -59,12 +62,18 @@ function CollectionsPage() {
           <p className="mt-3 text-sm font-semibold text-destructive">{rejectedVideos(rows, reviews).length} vidéo(s)</p>
         </Link>
         </>}
-        {rows.map(c => <Link key={c.id} to="/collections/$id" params={{ id: c.id }} className="rounded-lg border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary">
-          <p className="break-words font-display text-lg font-bold">{c.contributor_identifier ? `${c.contributor_identifier} — ` : ""}{c.name}</p>
-          {c.rome_code !== "LIBRE" && <p className="mt-1 text-sm text-muted-foreground">{c.rome_code} · {c.rome_label}</p>}
-          <p className="mt-3 text-sm font-semibold text-primary">{c.videos.length} vidéo{c.videos.length > 1 ? "s" : ""} · {new Date(c.created_at).toLocaleDateString("fr-FR")}</p>
-        </Link>)}
+        {user && <Link to="/collections/traitees" className="rounded-lg border-2 border-primary bg-primary/10 p-5 transition-colors hover:bg-primary/20">
+          <FolderCheck className="mb-3 size-7 text-primary" />
+          <p className="font-display text-lg font-bold text-primary">Collections traitées</p>
+          <p className="mt-1 text-sm text-muted-foreground">Collections déjà travaillées</p>
+          <p className="mt-3 text-sm font-semibold text-primary">{done.length} collection{done.length > 1 ? "s" : ""}</p>
+        </Link>}
       </div>
+      {user && <>
+        <h2 className="mt-12 font-display text-2xl font-bold">Mes collections</h2>
+        {active.length === 0 && <p className="mt-4 text-muted-foreground">Aucune collection à traiter.</p>}
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{active.map(c => <CollectionCard key={c.id} collection={c} />)}</div>
+      </>}
       {identifiers.map(identifier => <section key={identifier} className="mt-10 border-t border-border pt-6">
         <h2 className="break-words font-display text-xl font-bold"><Link to="/contributeurs/$identifier" params={{ identifier }} className="underline hover:text-primary">{identifier}</Link></h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -79,7 +88,6 @@ function CollectionsPage() {
           </Link>
         </div>
       </section>)}
-      {rows.length === 0 && <p className="mt-6 text-muted-foreground">Aucune collection enregistrée pour l’instant.</p>}
     </main>
   </div>;
 }

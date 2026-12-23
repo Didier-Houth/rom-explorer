@@ -1,3 +1,5 @@
+import { compareNonCommercialFirst } from "./commercial";
+
 // Formulations proposées sous « Formulation de la recherche ».
 // « Tous critères » est sélectionné par défaut : il lance une recherche par formulation
 // puis rassemble les vidéos trouvées. Il n'existe pas de choix « Aucun critère » ici.
@@ -37,10 +39,11 @@ export function formulationTemplates(formulationId: string): readonly string[] {
   return SEARCH_FORMULATIONS.find((formulation) => formulation.id === formulationId)?.templates ?? [];
 }
 
-// Rassemble les vidéos de plusieurs recherches : une seule fois par vidéo, les plus courtes d'abord.
-export function mergeVideoResults<T extends { videoId: string; durationSeconds: number }>(
+// Rassemble les vidéos de plusieurs recherches : une seule fois par vidéo,
+// les non commerciales d'abord, puis les plus courtes.
+export function mergeVideoResults<T extends { videoId: string; title: string; description?: string; channelTitle?: string; durationSeconds: number }>(
   groups: readonly T[][],
-  limit = 12,
+  limit = 21,
 ): T[] {
   const seen = new Set<string>();
   const merged: T[] = [];
@@ -51,5 +54,5 @@ export function mergeVideoResults<T extends { videoId: string; durationSeconds: 
       merged.push(video);
     }
   }
-  return merged.sort((a, b) => a.durationSeconds - b.durationSeconds).slice(0, limit);
+  return merged.sort(compareNonCommercialFirst).slice(0, limit);
 }

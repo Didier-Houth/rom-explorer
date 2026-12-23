@@ -1,5 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { compareNonCommercialFirst } from "./commercial";
+import { isWithinDuration } from "./video-duration";
+import { isForeignVideo } from "./foreign-videos";
 
 export type VideoResult = {
   videoId: string;
@@ -16,6 +19,7 @@ const SearchInput = z.object({
   romeCode: z.string().min(1),
   romeLabel: z.string().min(1),
   query: z.string().optional(),
+  maxDurationSeconds: z.number().int().positive().max(3600).default(240),
 });
 
 function parseLengthText(text: string): number {
@@ -93,10 +97,33 @@ export const searchRomeVideos = createServerFn({ method: "POST" })
       .filter((v) => {
         if (seen.has(v.videoId)) return false;
         seen.add(v.videoId);
-        return v.durationSeconds > 0 && v.durationSeconds <= 240;
+        // Seules les vidéos produites en France (métropole et outre-mer) sont gardées.
+        if (isForeignVideo(v)) return false;
+        return isWithinDuration(v.durationSeconds, data.maxDurationSeconds);
       })
-      .sort((a, b) => a.durationSeconds - b.durationSeconds)
-      .slice(0, 12);
+      .sort(compareNonCommercialFirst)
+      .slice(0, 21);
+  });
+
+export function extractVideoId(link: string): string | null {
+  const m = /(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([A-Za-z0-9_-]{6,20})/.exec(link.trim());
+  return m?.[1] ?? null;
+}
+
+// Retrouve une vidéo YouTube à partir de son lien, pour l'ajouter à une collection existante.
+export const getVideoFromLink = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({ link: z.string().min(1).max(500) }).parse(input))
+  .handler(async ({ data }): Promise<VideoResult> => {
+    const videoId = extractVideoId(data.link);
+    if (!videoId) throw new Error("Ce lien n'est pas un lien de vidéo YouTube.");
+    const watchLink = `https://www.youtube.com/watch?v=${videoId}`;
+    const res = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watchLink)}`);
+    if (!res.ok) throw new Error("Vidéo introuvable sur YouTube.");
+    const info = (await res.json()) as { title?: string; author_name?: string; thumbnail_url?: string };
+    return {
+      videoId, title: info.title || "Sans titre", channelTitle: info.author_name ?? "", durationSeconds: 0,
+      longLink: `https://youtu.be/${videoId}`, watchLink, thumbnailUrl: info.thumbnail_url ?? "", description: "",
+    };
   });
 
 const SummaryInput = z.object({

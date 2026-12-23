@@ -1,7 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Archive, Loader2 } from "lucide-react";
+import { Archive, Loader2, Trash2 } from "lucide-react";
+import { AddCollectionVideo } from "@/components/AddCollectionVideo";
 import { supabase } from "@/integrations/supabase/client";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -34,6 +35,8 @@ function CollectionPage() {
   const queryClient = useQueryClient();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const group = parseContributorGroup(id);
   const rejected = id === "refusees" || Boolean(group?.rejected);
@@ -41,9 +44,7 @@ function CollectionPage() {
   const archived = id === "validees-archivees" || Boolean(group?.archived);
   const collection = collections.find(c => c.id === id);
   const groupRows = group ? collections.filter(row => row.contributor_identifier === group.identifier) : collections;
-  const scopedArchives = group ? archives.filter(row => row.contributor_identifier === group.identifier) : archives;
-  const archivedIds = new Set(scopedArchives.flatMap(a => a.videos.map(v => v.video_id)));
-  const videos = rejected ? rejectedVideos(groupRows, reviews) : archived ? archivedVideos(group ? archives.filter(row => row.contributor_identifier === group.identifier) : archives) : general ? validatedVideos(group ? collections.filter(row => row.contributor_identifier === group.identifier) : collections, reviews).filter(v => !archivedIds.has(v.video_id)) : collection?.videos ?? [];
+  const videos = rejected ? rejectedVideos(groupRows, reviews) : archived ? archivedVideos(group ? archives.filter(row => row.contributor_identifier === group.identifier) : archives) : general ? validatedVideos(group ? collections.filter(row => row.contributor_identifier === group.identifier) : collections, reviews) : collection?.videos ?? [];
   const title = `${group ? `${group.identifier} — ` : collection?.contributor_identifier ? `${collection.contributor_identifier} — ` : ""}${rejected ? "Vidéos refusées" : archived ? "Vidéos validées archivées" : general ? "Vidéos validées en attente" : collection?.name ?? "Collection"}`;
 
   async function moveVideo(fn: "archive_one_video" | "restore_one_video", video: { video_id: string }) {
@@ -71,6 +72,24 @@ function CollectionPage() {
     } catch { setError("La collection n’a pas pu être archivée. Réessayez."); }
     finally { setClearing(false); }
   }
+  const isSaved = !general && !archived && !rejected;
+
+  async function deleteCollection() {
+    if (clearing) return;
+    setClearing(true); setError(null);
+    try {
+      const { error } = await supabase.rpc("delete_collection", { target_id: id });
+      if (error) throw new Error(error.message);
+      setDeleteOpen(false);
+      await navigate({ to: "/collections" });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: savedCollectionsOptions.queryKey }),
+        queryClient.invalidateQueries({ queryKey: videoReviewsOptions.queryKey }),
+      ]);
+    } catch { setError("La collection n’a pas pu être supprimée. Réessayez."); }
+    finally { setClearing(false); }
+  }
+
   return <div className="min-h-screen bg-background">
     <SiteHeader />
     <main className="mx-auto max-w-6xl px-6 py-12">
@@ -85,7 +104,11 @@ function CollectionPage() {
           <Button variant="destructive" disabled={videos.length === 0 || clearing} onClick={() => { setError(null); setConfirmOpen(true); }}><Archive className="size-4" />Archiver la collection</Button>
           <Button asChild variant="outline"><Link to="/collections/$id" params={{ id: group ? contributorGroupId(group.identifier, true) : "validees-archivees" }}>Vidéos validées archivées</Link></Button>
         </div>}
-        {!general && !archived && !rejected && collection?.rome_code !== "LIBRE" && <p className="mt-2 text-muted-foreground">{collection?.rome_code} · {collection?.rome_label}</p>}
+        {isSaved && <div className="mt-2 flex flex-wrap items-center gap-3">
+          {collection?.rome_code !== "LIBRE" && <p className="text-muted-foreground">{collection?.rome_code} · {collection?.rome_label}</p>}
+          <Button variant="outline" size="sm" className="ml-auto text-destructive" onClick={() => { setError(null); setDeleteOpen(true); }}><Trash2 className="size-4" />Supprimer la collection</Button>
+        </div>}
+        {isSaved && collection && <AddCollectionVideo key={id} collectionId={id} />}
         <CollectionVideos key={`${id}:${videos.length}`} videos={videos} collectionId={general || archived || rejected ? undefined : id} statusOverride={rejected ? "rejected" : undefined} action={general ? { label: "Archiver", run: v => moveVideo("archive_one_video", v) } : archived ? { label: "À restaurer", run: v => moveVideo("restore_one_video", v) } : undefined} emptyMessage={rejected ? "Aucune vidéo refusée pour l’instant." : archived ? "Aucune vidéo archivée pour l’instant." : undefined} />
       </>}
       {general && <AlertDialog open={confirmOpen} onOpenChange={open => { if (!clearing) setConfirmOpen(open); }}>
@@ -98,6 +121,19 @@ function CollectionPage() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={clearing}>Annuler</AlertDialogCancel>
             <Button variant="destructive" disabled={clearing} onClick={() => void clearCollection()}>{clearing && <Loader2 className="size-4 animate-spin" />}{clearing ? "Archivage en cours…" : "Confirmer l’archivage"}</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>}
+      {isSaved && <AlertDialog open={deleteOpen} onOpenChange={open => { if (!clearing) setDeleteOpen(open); }}>
+        <AlertDialogContent className="w-[calc(100%-2rem)]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Supprimer la collection « {title} » ?</AlertDialogTitle>
+            <AlertDialogDescription>La collection et ses choix « Validée / Refusée » seront supprimés. Les vidéos déjà archivées restent dans les archives.</AlertDialogDescription>
+          </AlertDialogHeader>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={clearing}>Annuler</AlertDialogCancel>
+            <Button variant="destructive" disabled={clearing} onClick={() => void deleteCollection()}>{clearing ? "Suppression…" : "Supprimer"}</Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>}

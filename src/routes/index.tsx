@@ -15,6 +15,8 @@ import {
   mergeVideoResults,
   SEARCH_FORMULATIONS,
 } from "@/lib/search-formulations";
+import { CHANNELS } from "@/lib/channels";
+import { DEFAULT_MAX_DURATION, DURATION_OPTIONS, durationLabel } from "@/lib/video-duration";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
@@ -30,7 +32,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Saisissez un code ROME, trouvez une vidéo métier de moins de 4 minutes sur YouTube, récupérez ses liens et un résumé automatique de sa transcription.",
+          "Saisissez un code ROME, trouvez une vidéo métier courte sur YouTube, récupérez ses liens et un résumé automatique de sa transcription.",
       },
       { property: "og:title", content: "Vidéo métier ROME — Outil France Travail" },
       {
@@ -108,6 +110,18 @@ function Index() {
   const [metierLibre, setMetierLibre] = useState("");
   const [results, setResults] = useState<VideoResult[] | null>(null);
   const [selected, setSelected] = useState<VideoResult | null>(null);
+  // Un clic sur une vidéo amène tout de suite au lecteur, même pour un second clic.
+  const playerRef = useRef<HTMLElement | null>(null);
+  const [playerRequest, setPlayerRequest] = useState(0);
+  useEffect(() => {
+    if (playerRequest > 0) playerRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
+  }, [playerRequest]);
+  function openPlayer(video: VideoResult) {
+    setSelected(video);
+    setPlayerRequest((request) => request + 1);
+  }
+  const [maxDuration, setMaxDuration] = useState<number>(DEFAULT_MAX_DURATION);
+  const [channel, setChannel] = useState("");
   const [summary, setSummary] = useState("");
   const [transcript, setTranscript] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -181,6 +195,18 @@ function Index() {
     );
   }
 
+  function selectAllVideos(videos: VideoResult[], romeCode: string, romeLabel: string) {
+    setCollectionMessage(null);
+    if (collection.length === 0 && videos.length) {
+      setCollectionCode(romeCode === "LIBRE" ? "" : romeCode);
+      setCollectionMetier(romeLabel);
+    }
+    setCollection((prev) => [
+      ...prev,
+      ...videos.filter((v) => !prev.some((i) => i.video.videoId === v.videoId)).map((video) => ({ romeCode, romeLabel, video, ...videoTexts[video.videoId] })),
+    ]);
+  }
+
   async function handleSaveCollection(contributor: Contributor) {
     if (collectionSaving) return;
     setCollectionError(null);
@@ -196,7 +222,7 @@ function Index() {
           : videoTexts[item.video.videoId] ?? await summarize({ data: {
             videoId: item.video.videoId, title: item.video.title,
             romeLabel: item.romeLabel, description: item.video.description,
-          } });
+          } }).catch(() => ({ transcript: null, summary: "" }));
         complete.push({ ...item, ...text });
       }
       setCollection(complete);
@@ -237,6 +263,8 @@ function Index() {
     setMetierLibre("");
     setTemplate(DEFAULT_SEARCH_FORMULATION_ID);
     setCriteria(DEFAULT_ETHICAL_CRITERIA_ID);
+    setMaxDuration(DEFAULT_MAX_DURATION);
+    setChannel("");
     setResults(null);
     setSelected(null);
     setSummary("");
@@ -273,7 +301,8 @@ function Index() {
             data: {
               romeCode: displayRomeCodePair(romeCode, ogrCode) || "LIBRE",
               romeLabel: searchLabel,
-              query: buildSearchQuery(formulation, searchLabel, criteria),
+              maxDurationSeconds: maxDuration,
+              query: buildSearchQuery(formulation, searchLabel, criteria) + (channel ? ` "${channel}"` : ""),
             },
           }),
         ),
@@ -291,7 +320,7 @@ function Index() {
       setResults(items);
       document.getElementById("resultats")?.scrollIntoView({ behavior: "smooth", block: "start" });
       if (items.length === 0) {
-        setError("Aucune vidéo de moins de 4 minutes trouvée pour ce métier.");
+        setError(`Aucune vidéo (${durationLabel(maxDuration).toLowerCase()}) trouvée pour ce métier.`);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "La recherche a échoué.");
@@ -301,7 +330,7 @@ function Index() {
   }
 
   async function handleSelect(video: VideoResult) {
-    setSelected(video);
+    openPlayer(video);
     setSummary("");
     setTranscript(null);
     setSaved(false);
@@ -386,14 +415,14 @@ function Index() {
       );
       try {
         const items = await search({
-          data: { romeCode: row.romeCode, romeLabel: row.romeLabel },
+          data: { romeCode: row.romeCode, romeLabel: row.romeLabel, maxDurationSeconds: maxDuration },
         });
         const video = items[0];
         if (!video) {
           setBatchRows((prev) =>
             prev.map((r, idx) =>
               idx === i
-                ? { ...r, status: "erreur", message: "Aucune vidéo de moins de 4 minutes" }
+                ? { ...r, status: "erreur", message: `Aucune vidéo (${durationLabel(maxDuration).toLowerCase()})` }
                 : r,
             ),
           );
@@ -446,7 +475,7 @@ function Index() {
         </h1>
         <p className="mt-4 max-w-2xl text-base text-muted-foreground">
           Saisissez le code ROME : l'outil retrouve le libellé du métier, propose des vidéos
-          YouTube de 4 minutes maximum, récupère leurs liens de partage et rédige un résumé de la
+          YouTube dans la durée que vous choisissez, récupère leurs liens de partage et rédige un résumé de la
           transcription.
         </p>
 
@@ -621,6 +650,30 @@ function Index() {
             </div>
             <div className="space-y-1.5 sm:col-span-3">
               <label
+                htmlFor="max-duration"
+                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+              >
+                Durée des vidéos
+              </label>
+              <select
+                id="max-duration"
+                value={maxDuration}
+                onChange={(e) => setMaxDuration(Number(e.target.value))}
+                className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
+              >
+                {DURATION_OPTIONS.map((o) => (
+                  <option key={o.seconds} value={o.seconds}>
+                    {o.label}
+                    {o.seconds === DEFAULT_MAX_DURATION ? " (par défaut)" : ""}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground">
+                Les vidéos de moins d'une minute sont écartées, ainsi que celles produites hors de France.
+              </p>
+            </div>
+            <div className="space-y-1.5 sm:col-span-3">
+              <label
                 htmlFor="ethical-criteria"
                 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
               >
@@ -644,6 +697,28 @@ function Index() {
                 reprend l'ensemble des critères ; « Aucun critère » recherche sans mot-clé supplémentaire.
               </p>
             </div>
+          </div>
+
+          <div className="mt-4 space-y-1.5">
+            <label
+              htmlFor="channel"
+              className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+            >
+              Chaîne YouTube (facultatif)
+            </label>
+            <select
+              id="channel"
+              value={channel}
+              onChange={(e) => setChannel(e.target.value)}
+              className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
+            >
+              <option value="">Toutes les chaînes</option>
+              {CHANNELS.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {c.name} — {c.desc}{c.note ? ` (${c.note})` : ""}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -674,7 +749,7 @@ function Index() {
 
         <section id="resultats" className="mt-10 rounded-xl border border-border bg-card p-6 shadow-sm">
           <h2 className="font-display text-xl font-bold text-foreground">
-            Vidéos trouvées (4 minutes maximum)
+            Vidéos trouvées ({durationLabel(maxDuration).toLowerCase()})
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Voici le déroulé complet : les vidéos trouvées par la recherche viennent s'afficher
@@ -699,6 +774,15 @@ function Index() {
             </li>
           </ol>
 
+          {results && results.length > 0 && (
+            <button
+              type="button"
+              onClick={() => selectAllVideos(results, displayRomeCodePair(romeCode, ogrCode) || "LIBRE", searchLabel)}
+              className="mt-5 h-10 rounded-md border border-primary bg-primary/10 px-5 text-sm font-bold text-primary transition-colors hover:bg-primary/20"
+            >
+              Sélectionner toutes les vidéos
+            </button>
+          )}
           {results && results.length > 0 ? (
             <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {results.map((v) => {
@@ -855,7 +939,7 @@ function Index() {
           </section>
 
         {selected && (
-          <section className="mt-10 grid gap-6 lg:grid-cols-2">
+          <section ref={playerRef} className="mt-10 scroll-mt-6 grid gap-6 lg:grid-cols-2">
             <div className="space-y-4">
               <h2 className="font-display text-xl font-bold text-foreground">Lecteur vidéo</h2>
               <div className="aspect-video overflow-hidden rounded-lg border border-border bg-primary">
@@ -951,7 +1035,8 @@ function Index() {
                           <button
                             type="button"
                             onClick={() => {
-                              setSelected(r.video);
+                              if (!r.video) return;
+                              openPlayer(r.video);
                               setSummary(r.summary);
                               if (isRomeCodeFormat(r.romeCode)) {
                                 setRomeCode(r.romeCode);
@@ -960,7 +1045,6 @@ function Index() {
                                 setOgrCode(r.romeCode);
                                 setRomeCode("");
                               }
-                              window.scrollTo({ top: 0, behavior: "smooth" });
                             }}
                             className="text-left font-medium text-foreground underline-offset-2 hover:underline"
                           >

@@ -51,6 +51,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          processed_at: string | null
           rome_code: string
           rome_label: string
           videos: NonNullable<Json>
@@ -62,6 +63,7 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          processed_at?: string | null
           rome_code?: string
           rome_label?: string
           videos: NonNullable<Json>
@@ -72,6 +74,7 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          processed_at?: string | null
           rome_code?: string
           rome_label?: string
           videos?: NonNullable<Json>
@@ -206,6 +209,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      append_collection_video: {
+        Args: { target_id: string; video: Json }
+        Returns: boolean
+      }
       archive_contributor_videos: {
         Args: { target_identifier: string }
         Returns: number
@@ -218,8 +225,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      can_manage_collection: { Args: { target_id: string }; Returns: boolean }
       contributor_letters: { Args: { value: string }; Returns: string }
       current_identifier: { Args: Record<PropertyKey, never>; Returns: string }
+      delete_collection: { Args: { target_id: string }; Returns: undefined }
       find_contributor_identifiers: {
         Args: { prefix: string }
         Returns: {
@@ -240,6 +249,10 @@ export type Database = {
       restore_one_video: {
         Args: { target_identifier: string; target_video_id: string }
         Returns: number
+      }
+      set_collection_processed: {
+        Args: { processed: boolean; target_id: string }
+        Returns: undefined
       }
     }
     Enums: {

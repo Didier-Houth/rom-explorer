@@ -14,6 +14,7 @@ import { Route as HistoriqueRouteImport } from './routes/historique'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as CollectionsIndexRouteImport } from './routes/collections.index'
 import { Route as CollectionsIdRouteImport } from './routes/collections.$id'
+import { Route as CollectionsTraiteesRouteImport } from './routes/collections.traitees'
 import { Route as ContributeursIdentifierRouteImport } from './routes/contributeurs.$identifier'
 
 const IndexRoute = IndexRouteImport.update({
@@ -41,6 +42,11 @@ const CollectionsIdRoute = CollectionsIdRouteImport.update({
   path: '/collections/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CollectionsTraiteesRoute = CollectionsTraiteesRouteImport.update({
+  id: '/collections/traitees',
+  path: '/collections/traitees',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ContributeursIdentifierRoute = ContributeursIdentifierRouteImport.update({
   id: '/contributeurs/$identifier',
   path: '/contributeurs/$identifier',
@@ -52,6 +58,7 @@ export interface FileRoutesByFullPath {
   '/historique': typeof HistoriqueRoute
   '/reset-password': typeof ResetPasswordRoute
   '/collections/$id': typeof CollectionsIdRoute
+  '/collections/traitees': typeof CollectionsTraiteesRoute
   '/contributeurs/$identifier': typeof ContributeursIdentifierRoute
   '/collections/': typeof CollectionsIndexRoute
 }
@@ -60,6 +67,7 @@ export interface FileRoutesByTo {
   '/historique': typeof HistoriqueRoute
   '/reset-password': typeof ResetPasswordRoute
   '/collections/$id': typeof CollectionsIdRoute
+  '/collections/traitees': typeof CollectionsTraiteesRoute
   '/contributeurs/$identifier': typeof ContributeursIdentifierRoute
   '/collections': typeof CollectionsIndexRoute
 }
@@ -69,6 +77,7 @@ export interface FileRoutesById {
   '/historique': typeof HistoriqueRoute
   '/reset-password': typeof ResetPasswordRoute
   '/collections/$id': typeof CollectionsIdRoute
+  '/collections/traitees': typeof CollectionsTraiteesRoute
   '/contributeurs/$identifier': typeof ContributeursIdentifierRoute
   '/collections/': typeof CollectionsIndexRoute
 }
@@ -79,6 +88,7 @@ export interface FileRouteTypes {
     | '/historique'
     | '/reset-password'
     | '/collections/$id'
+    | '/collections/traitees'
     | '/contributeurs/$identifier'
     | '/collections/'
   fileRoutesByTo: FileRoutesByTo
@@ -87,6 +97,7 @@ export interface FileRouteTypes {
     | '/historique'
     | '/reset-password'
     | '/collections/$id'
+    | '/collections/traitees'
     | '/contributeurs/$identifier'
     | '/collections'
   id:
@@ -95,6 +106,7 @@ export interface FileRouteTypes {
     | '/historique'
     | '/reset-password'
     | '/collections/$id'
+    | '/collections/traitees'
     | '/contributeurs/$identifier'
     | '/collections/'
   fileRoutesById: FileRoutesById
@@ -104,6 +116,7 @@ export interface RootRouteChildren {
   HistoriqueRoute: typeof HistoriqueRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   CollectionsIdRoute: typeof CollectionsIdRoute
+  CollectionsTraiteesRoute: typeof CollectionsTraiteesRoute
   ContributeursIdentifierRoute: typeof ContributeursIdentifierRoute
   CollectionsIndexRoute: typeof CollectionsIndexRoute
 }
@@ -145,6 +158,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CollectionsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/collections/traitees': {
+      id: '/collections/traitees'
+      path: '/collections/traitees'
+      fullPath: '/collections/traitees'
+      preLoaderRoute: typeof CollectionsTraiteesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/contributeurs/$identifier': {
       id: '/contributeurs/$identifier'
       path: '/contributeurs/$identifier'
@@ -160,6 +180,7 @@ const rootRouteChildren: RootRouteChildren = {
   HistoriqueRoute: HistoriqueRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   CollectionsIdRoute: CollectionsIdRoute,
+  CollectionsTraiteesRoute: CollectionsTraiteesRoute,
   ContributeursIdentifierRoute: ContributeursIdentifierRoute,
   CollectionsIndexRoute: CollectionsIndexRoute,
 }

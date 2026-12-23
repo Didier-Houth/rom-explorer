@@ -42,12 +42,12 @@ describe("Formulations de la recherche", () => {
   it("le rassemblement dédoublonne les vidéos et garde les plus courtes", () => {
     const merged = mergeVideoResults([
       [
-        { videoId: "a", durationSeconds: 30 },
-        { videoId: "b", durationSeconds: 90 },
+        { videoId: "a", title: "A", durationSeconds: 30 },
+        { videoId: "b", title: "B", durationSeconds: 90 },
       ],
       [
-        { videoId: "b", durationSeconds: 90 },
-        { videoId: "c", durationSeconds: 12 },
+        { videoId: "b", title: "B", durationSeconds: 90 },
+        { videoId: "c", title: "C", durationSeconds: 12 },
       ],
     ]);
     assert.deepEqual(
@@ -56,10 +56,20 @@ describe("Formulations de la recherche", () => {
     );
   });
 
-  it("le rassemblement s'arrête à douze vidéos", () => {
+  it("le rassemblement s'arrête à vingt et une vidéos", () => {
     const merged = mergeVideoResults([
-      Array.from({ length: 15 }, (_, index) => ({ videoId: `v${index}`, durationSeconds: index })),
+      Array.from({ length: 30 }, (_, index) => ({ videoId: `v${index}`, title: "Métier", durationSeconds: index })),
     ]);
-    assert.equal(merged.length, 12);
+    assert.equal(merged.length, 21);
+  });
+
+  it("le rassemblement place les vidéos commerciales en dernier", () => {
+    const merged = mergeVideoResults([
+      [
+        { videoId: "pub", title: "Code promo boutique", durationSeconds: 60 },
+        { videoId: "metier", title: "Le métier de soudeur", durationSeconds: 200 },
+      ],
+    ]);
+    assert.deepEqual(merged.map((video) => video.videoId), ["metier", "pub"]);
   });
 });

@@ -22,3 +22,6 @@
 - Validate new passwords through the shared password-policy helper on signup and reset; one policy prevents inconsistent checks without blocking existing sign-ins.
 - Collections, reviews and archives are readable only by their owner or an admin (user_roles + has_role); collection pages are client-rendered (ssr: false) so reads carry the session.
 - Keep the search-formulation options, their default and the multi-search merge in the shared `search-formulations` helper, so the option list and the pooling rule stay testable instead of living in the page.
+- Search results keep only French videos (`foreign-videos`), within the shared duration bounds (`video-duration`), non-commercial first (`commercial`); every formulation and the batch search go through the same server filter so results stay consistent.
+- Only the row-locked `append_collection_video`, `set_collection_processed` and `delete_collection` RPCs change a saved collection, each gated by `can_manage_collection` (owner or admin); snapshots keep their video IDs and reviews, and no table policy grants direct updates or deletes.
+- Pending approvals come from `validatedVideos` and each review's `archived_at`; never exclude globally by archived video ID, because another collection can approve the same video again.
